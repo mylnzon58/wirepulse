@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>WirePulse — Cliente Linux WireGuard Nativo (108 KB) + Kill-Switch nftables</title>
-  <meta name="description" content="Cliente WireGuard open source en C11 puro (~108 KB) para Linux. Habla directo al kernel vía Netlink, bloquea fugas con nftables e importa perfiles .conf de Mullvad, IVPN, Proton o tu VPS." />
+  <title>WirePulse — Cliente WireGuard Nativo para Linux y Windows + Kill-Switch en Kernel</title>
+  <meta name="description" content="Cliente WireGuard open source en C11 puro para Linux (~108 KB) y Windows 10/11 (sin DLLs faltantes). Netlink / WireGuard NT en kernel, Kill-Switch nftables y WFP, perfiles .conf." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://mylnzon58.github.io/wirepulse/" />
-  <meta property="og:title" content="WirePulse — Cliente Linux WireGuard Nativo (108 KB) + Kill-Switch nftables" />
-  <meta property="og:description" content="Binario nativo en C11 sin Electron ni Docker. Kernel WireGuard vía Netlink, Kill-Switch atómico en nftables, perfiles .conf y UI Claro/OLED." />
+  <meta property="og:title" content="WirePulse — Cliente WireGuard Nativo para Linux y Windows + Kill-Switch" />
+  <meta property="og:description" content="C11 puro sin Electron ni Docker. Kernel WireGuard (Netlink en Linux, WireGuard NT + WFP en Windows), perfiles .conf y UI Claro/OLED." />
   <meta property="og:image" content="https://mylnzon58.github.io/wirepulse/assets/wirepulse-hero.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="WirePulse — Linux Kernel WireGuard en 108 KB" />
@@ -142,22 +142,22 @@
 
     <main>
       <section class="hero">
-        <span class="pill">Open Source · MIT · C11 Nativo</span>
-        <h1>WireGuard directo al kernel de Linux en 108 KB.</h1>
+        <span class="pill">Open Source · MIT · Linux + Windows 10/11</span>
+        <h1>WireGuard directo al kernel en Linux y Windows.</h1>
         <p class="lead">
-          Sin Electron, sin Docker y sin depender de <code>wg-quick</code>. WirePulse habla por Netlink con el módulo <code>wireguard</code> del kernel, cierra fugas con <code>nftables</code> e importa tus perfiles <code>.conf</code> en un clic.
+          C11 puro sin Electron, sin Docker y sin DLLs faltantes. En Linux habla directo por Netlink + <code>nftables</code> (~108 KB); en Windows usa <code>wireguard-nt</code> oficial en kernel + Kill-Switch <strong>WFP</strong> y <strong>WinHTTP TLS 1.3</strong>.
         </p>
         <div class="cta-row">
-          <a class="btn" href="#instalar">Instalar en Linux</a>
-          <a class="btn-ghost" href="https://github.com/mylnzon58/wirepulse" target="_blank" rel="noopener">Ver Repositorio</a>
+          <a class="btn" href="https://github.com/mylnzon58/wirepulse/releases/latest" target="_blank" rel="noopener">Descargar para Windows / Linux</a>
+          <a class="btn-ghost" href="#instalar">Compilar desde código</a>
         </div>
         <img class="hero-img" src="assets/wirepulse-hero.jpg" width="1280" height="720" alt="Vista previa de WirePulse: cliente Linux WireGuard en 108 KB con Kill-Switch nftables" />
 
         <div class="stats">
-          <div class="stat"><strong>~108 KB</strong><span>Binario ELF nativo en C11</span></div>
-          <div class="stat"><strong>0 fugas</strong><span>Kill-Switch atómico en nftables</span></div>
-          <div class="stat"><strong>.conf + WARP</strong><span>Mullvad, IVPN, VPS o modo rápido</span></div>
-          <div class="stat"><strong>Claro / OLED</strong><span>GTK3 con contraste WCAG AA</span></div>
+          <div class="stat"><strong>Linux + Win</strong><span>Binarios nativos en C11 puro</span></div>
+          <div class="stat"><strong>0 DLLs extra</strong><span>Estático /MT + wireguard.dll WHQL</span></div>
+          <div class="stat"><strong>nftables + WFP</strong><span>Kill-Switch real en el kernel</span></div>
+          <div class="stat"><strong>Claro / OLED</strong><span>GTK3 (Linux) y Win32 (Windows)</span></div>
         </div>
       </section>
 
@@ -184,7 +184,17 @@
       </section>
 
       <section id="instalar">
-        <h2>Compilar e instalar</h2>
+        <h2>Instalar en Windows y Linux</h2>
+        <div class="grid" style="margin-bottom: 14px;">
+          <div class="card">
+            <h3>Windows 10 / 11 (x64)</h3>
+            <p>Descarga <code>wirepulse-windows-x64.zip</code> desde <a href="https://github.com/mylnzon58/wirepulse/releases/latest" target="_blank" rel="noopener" style="color:var(--accent);">GitHub Releases</a>, extrae <code>wirepulse.exe</code> junto a <code>wireguard.dll</code> y haz doble clic. Cero dependencias ni VC++ Redistributable.</p>
+          </div>
+          <div class="card">
+            <h3>Linux (Ubuntu / Debian / Arch / Fedora)</h3>
+            <p>Compila en 3 segundos desde fuente o descarga <code>wirepulse-linux-x64.tar.gz</code> desde Releases.</p>
+          </div>
+        </div>
         <div class="code-box">
           <button class="btn-ghost copy-btn" type="button" onclick="copyInstall()">Copiar</button>
           <pre id="installCmd">sudo apt update &amp;&amp; sudo apt install -y gcc make libssl-dev nftables iproute2 libgtk-3-0 policykit-1
@@ -201,6 +211,11 @@ cd wirepulse &amp;&amp; chmod +x install.sh &amp;&amp; ./install.sh</pre>
           </thead>
           <tbody>
             <tr>
+              <td><strong>Windows 10 / 11 (x64)</strong></td>
+              <td>GUI + CLI</td>
+              <td><code>wireguard-nt</code> oficial (kernel Ring 0) + Kill-Switch dinámico <strong>WFP</strong> + WinHTTP TLS 1.3 + X25519 RFC 7748 embebido. Compilación estática <code>/MT</code> sin DLLs faltantes.</td>
+            </tr>
+            <tr>
               <td><strong>PC / Laptop Linux (x86_64 y ARM64)</strong></td>
               <td>GUI + CLI</td>
               <td>Ubuntu 22.04/24.04, Debian 12+, Fedora, Arch, Mint, Pop!_OS con kernel ≥ 5.6 (<code>wireguard</code>), <code>nftables</code> y <code>systemd-resolved</code>.</td>
@@ -208,12 +223,12 @@ cd wirepulse &amp;&amp; chmod +x install.sh &amp;&amp; ./install.sh</pre>
             <tr>
               <td><strong>Raspberry Pi / Servidores / VPS Linux</strong></td>
               <td>CLI completo</td>
-              <td>Usa <code>--import</code>, <code>--connect-profile</code>, <code>--connect</code>, <code>--rotate</code> y <code>--disconnect</code>. Compilable sin GTK3 quitando <code>gui.c</code> del <code>Makefile</code>.</td>
+              <td>Usa <code>--import</code>, <code>--connect-profile</code>, <code>--connect</code>, <code>--rotate</code> y <code>--disconnect</code>.</td>
             </tr>
             <tr>
-              <td><strong>Windows / macOS</strong></td>
-              <td>No aplica</td>
-              <td>Usa Netlink y <code>nftables</code> nativos del kernel de Linux.</td>
+              <td><strong>macOS</strong></td>
+              <td>Pendiente</td>
+              <td>Requiere adaptador <code>utun</code> + <code>pfctl</code> (el dominio <code>wg_profile.c</code> ya es portable).</td>
             </tr>
           </tbody>
         </table>
@@ -226,11 +241,11 @@ cd wirepulse &amp;&amp; chmod +x install.sh &amp;&amp; ./install.sh</pre>
             <tr><th>Archivo</th><th>Responsabilidad</th><th>Personalización típica</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>src/domain/wg_profile.c</code></td><td>Parser <code>.conf</code> y validadores</td><td>Soporte de campos extra o políticas de MTU/puerto.</td></tr>
-            <tr><td><code>src/infrastructure/wg_netlink.c</code></td><td>Netlink WireGuard + <code>nftables</code></td><td>Nombre de interfaz, reglas de firewall LAN o DNS por defecto.</td></tr>
-            <tr><td><code>src/infrastructure/warp_api.c</code></td><td>TLS 1.3 OpenSSL + almacén <code>0600</code></td><td>Cambiar endpoints o integrar la API de tu propio proveedor VPN.</td></tr>
-            <tr><td><code>src/application/worker.c</code></td><td>Worker root con doble validación</td><td>Auditar o extender comandos IPC permitidos.</td></tr>
-            <tr><td><code>src/interface/gui.c</code></td><td>Interfaz GTK3 Claro / OLED</td><td>Ajustar paleta CSS o sustituir por Qt / TUI / CLI puro.</td></tr>
+            <tr><td><code>src/domain/wg_profile.c</code></td><td>Parser <code>.conf</code> compartido (Linux + Win)</td><td>Soporte de campos extra o políticas de MTU/puerto.</td></tr>
+            <tr><td><code>src/infrastructure/wg_netlink.c</code></td><td>Linux Netlink WireGuard + <code>nftables</code></td><td>Nombre de interfaz, reglas de firewall LAN o DNS por defecto.</td></tr>
+            <tr><td><code>src/platform/win32/wg_win32.c</code> · <code>wfp_killswitch.c</code></td><td>Windows WireGuard NT + Kill-Switch WFP</td><td>Rutas <code>iphlpapi</code>, DNS o filtros de subcapa WFP.</td></tr>
+            <tr><td><code>src/platform/win32/warp_win32.c</code> · <code>curve25519.c</code></td><td>Windows WinHTTP TLS 1.3 + X25519</td><td>Endpoints propios o integración con otra API VPN.</td></tr>
+            <tr><td><code>src/interface/gui.c</code> · <code>src/platform/win32/gui_win32.c</code></td><td>Interfaces nativas GTK3 / Win32</td><td>Paleta Claro/OLED o versión solo terminal.</td></tr>
           </tbody>
         </table>
       </section>
@@ -284,3 +299,4 @@ cd wirepulse &amp;&amp; chmod +x install.sh &amp;&amp; ./install.sh</pre>
   </script>
 </body>
 </html>
+

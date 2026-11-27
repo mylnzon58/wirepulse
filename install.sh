@@ -32,3 +32,4 @@ EOF
 chmod +x "$APP_DIR/wirepulse.desktop"
 echo "[WirePulse] Instalado en ${BIN_DIR}/wirepulse"
 echo "[WirePulse] Lanzador creado en ${APP_DIR}/wirepulse.desktop"
+

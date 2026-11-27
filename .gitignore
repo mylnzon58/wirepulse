@@ -1,8 +1,14 @@
-# Compiled binaries & tests
+# Compiled binaries, builds & tests
 wirepulse
+wirepulse.exe
+wirepulse.res
 fastwarp-vpn
 tests/test_domain
+tests/test_domain.exe
+dist/
 *.o
+*.zip
+*.tar.gz
 
 # Local user configs, keys & logs (never commit secrets)
 *.conf
@@ -10,3 +16,4 @@ tests/test_domain
 .env
 .env.*
 *.log
+

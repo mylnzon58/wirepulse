@@ -34,8 +34,8 @@ $(TARGET): $(SRCS) $(HEADERS)
 test: $(TESTBIN)
 	./$(TESTBIN)
 
-$(TESTBIN): tests/test_domain.c src/domain/wg_profile.c src/domain/wg_profile.h src/domain/vpn_types.h
-	$(CC) $(CFLAGS) tests/test_domain.c src/domain/wg_profile.c -o $(TESTBIN) $(LDFLAGS)
+$(TESTBIN): tests/test_domain.c src/domain/wg_profile.c src/platform/win32/curve25519.c src/domain/wg_profile.h src/domain/vpn_types.h src/platform/win32/curve25519.h
+	$(CC) $(CFLAGS) tests/test_domain.c src/domain/wg_profile.c src/platform/win32/curve25519.c -o $(TESTBIN) $(LDFLAGS)
 
 clean:
 	rm -f $(TARGET) $(TESTBIN)

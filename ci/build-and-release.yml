@@ -1,0 +1,159 @@
+name: Build, Test & Release (Linux + Windows)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux-x64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: sudo apt-get update && sudo apt-get install -y gcc make libssl-dev libgtk-3-0
+
+      - name: Build hardened ELF binary & run unit tests
+        run: |
+          make clean
+          make
+          make test
+          ./wirepulse --help
+
+      - name: Package Linux x64 archive
+        run: |
+          mkdir -p dist/wirepulse-linux-x64
+          cp wirepulse icon.svg install.sh LICENSE README.md dist/wirepulse-linux-x64/
+          tar -C dist -czf wirepulse-linux-x64.tar.gz wirepulse-linux-x64
+          sha256sum wirepulse-linux-x64.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wirepulse-linux-x64
+          path: wirepulse-linux-x64.tar.gz
+
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSVC x64 toolchain
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64
+
+      - name: Compile Windows unit tests (domain + RFC 7748 X25519) & run
+        shell: cmd
+        run: |
+          cl /nologo /O2 /W4 /WX /MT /D_CRT_SECURE_NO_WARNINGS tests\test_domain.c src\domain\wg_profile.c src\platform\win32\curve25519.c /Fe:test_domain.exe ws2_32.lib
+          test_domain.exe
+
+      - name: Compile UAC/DPI manifest & standalone static wirepulse.exe (/MT)
+        shell: cmd
+        run: |
+          rc /nologo /fo wirepulse.res src\platform\win32\wirepulse.rc
+          cl /nologo /O2 /W4 /WX /MT /GS /sdl /D_CRT_SECURE_NO_WARNINGS /DUNICODE /D_UNICODE ^
+            src\domain\wg_profile.c ^
+            src\platform\win32\curve25519.c ^
+            src\platform\win32\wfp_killswitch.c ^
+            src\platform\win32\wg_win32.c ^
+            src\platform\win32\warp_win32.c ^
+            src\platform\win32\gui_win32.c ^
+            wirepulse.res ^
+            /Fe:wirepulse.exe ^
+            /link /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA ^
+            user32.lib gdi32.lib comctl32.lib comdlg32.lib advapi32.lib ws2_32.lib iphlpapi.lib winhttp.lib bcrypt.lib fwpuclnt.lib rpcrt4.lib
+
+      - name: Audit DLL imports (assert ZERO third-party / CRT runtime DLLs)
+        shell: pwsh
+        run: |
+          $deps = dumpbin /dependents wirepulse.exe | Out-String
+          Write-Host $deps
+          $forbidden = @('VCRUNTIME', 'MSVCP', 'ucrtbase', 'libssl', 'libcrypto', 'libgcc', 'libwinpthread', 'api-ms-win-crt')
+          foreach ($bad in $forbidden) {
+            if ($deps -match $bad) {
+              Write-Error "FORBIDDEN non-OS runtime DLL detected: $bad"
+              exit 1
+            }
+          }
+          Write-Host "[OK] wirepulse.exe depends ONLY on built-in Windows OS DLLs!"
+
+      - name: Download & SHA-256 verify official WHQL-signed wireguard-nt (0.10.1)
+        shell: pwsh
+        run: |
+          $url = "https://download.wireguard.com/wireguard-nt/wireguard-nt-0.10.1.zip"
+          $want = "772c0b1463d8d2212716f43f06f4594d880dea4f735165bd68e388fc41b81605"
+          Invoke-WebRequest -Uri $url -OutFile wireguard-nt.zip
+          $got = (Get-FileHash wireguard-nt.zip -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $want) {
+            Write-Error "SHA-256 mismatch for wireguard-nt: want $want, got $got"
+            exit 1
+          }
+          Expand-Archive -Path wireguard-nt.zip -DestinationPath wgnt -Force
+          Write-Host "[OK] Verified official wireguard.dll (amd64)"
+
+      - name: Smoke test wirepulse.exe CLI on Windows
+        shell: pwsh
+        run: |
+          .\wirepulse.exe --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package self-contained wirepulse-windows-x64.zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\wirepulse-windows-x64 | Out-Null
+          Copy-Item wirepulse.exe dist\wirepulse-windows-x64\
+          Copy-Item wgnt\wireguard-nt\bin\amd64\wireguard.dll dist\wirepulse-windows-x64\
+          Copy-Item wgnt\wireguard-nt\LICENSE.txt dist\wirepulse-windows-x64\WIREGUARD-NT-LICENSE.txt
+          Copy-Item LICENSE dist\wirepulse-windows-x64\
+          @"
+          WirePulse para Windows 10 / 11 (x64)
+          ====================================
+          1. Extrae TODOS los archivos de esta carpeta (wirepulse.exe y wireguard.dll deben quedar juntos).
+          2. Haz doble clic en wirepulse.exe (Windows pedira permiso de Administrador UAC para crear el adaptador WireGuard NT y el Kill-Switch WFP).
+          3. No requiere instalar VC++ Redistributable, OpenSSL ni dependencias externas.
+
+          Web y codigo fuente: https://mylnzon58.github.io/wirepulse/
+          "@ | Set-Content -Path dist\wirepulse-windows-x64\LEEME-WINDOWS.txt -Encoding UTF8
+          Compress-Archive -Path dist\wirepulse-windows-x64\* -DestinationPath wirepulse-windows-x64.zip -Force
+          Get-FileHash wirepulse-windows-x64.zip -Algorithm SHA256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wirepulse-windows-x64
+          path: wirepulse-windows-x64.zip
+
+  release:
+    needs: [linux-x64, windows-x64]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cp artifacts/wirepulse-linux-x64/wirepulse-linux-x64.tar.gz .
+          cp artifacts/wirepulse-windows-x64/wirepulse-windows-x64.zip .
+          sha256sum wirepulse-windows-x64.zip wirepulse-linux-x64.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            wirepulse-windows-x64.zip \
+            wirepulse-linux-x64.tar.gz \
+            SHA256SUMS.txt \
+            --title "WirePulse ${GITHUB_REF_NAME} (Linux + Windows x64)" \
+            --notes "Binarios nativos en C11 sin dependencias externas:
+          - **Windows 10/11 x64 (`wirepulse-windows-x64.zip`)**: ejecutable estático `/MT` (0 DLLs faltantes) + `wireguard.dll` oficial WHQL de WireGuard NT + Kill-Switch WFP en kernel + WinHTTP TLS 1.3 + UI Win32 Claro/OLED.
+          - **Linux x64 (`wirepulse-linux-x64.tar.gz`)**: binario ELF (~108 KB) + Netlink WireGuard + Kill-Switch `nftables` + UI GTK3 Claro/OLED."

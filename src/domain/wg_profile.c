@@ -1,7 +1,18 @@
+#ifndef _WIN32
 #define _GNU_SOURCE
+#include <arpa/inet.h>
+#include <strings.h>
+#else
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#define strcasecmp _stricmp
+#define strtok_r   strtok_s
+#endif
 #include "wg_profile.h"
 
-#include <arpa/inet.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -239,7 +250,7 @@ int wg_parse_conf_text(const char *text,
             } else if (strcasecmp(k, "MTU") == 0) {
                 char *endp = NULL;
                 long mtu = strtol(v, &endp, 10);
-                if (endp && *endp == '\0' && mtu >= FASTWARP_MIN_MTU && mtu <= FASTWARP_MAX_MTU) {
+                if (endp && *endp == '\0' && mtu >= (long)FASTWARP_MIN_MTU && mtu <= (long)FASTWARP_MAX_MTU) {
                     out->mtu = (uint32_t)mtu;
                 }
             }

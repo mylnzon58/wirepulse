@@ -1,8 +1,25 @@
 #include "../src/domain/wg_profile.h"
+#include "../src/platform/win32/curve25519.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+
+static void test_rfc7748_x25519(void) {
+    /* Official IETF RFC 7748 Section 6.1 test vector */
+    const uint8_t alice_priv[32] = {
+        0x77,0x07,0x6d,0x0a,0x73,0x18,0xa5,0x7d,0x3c,0x16,0xc1,0x72,0x51,0xb2,0x66,0x45,
+        0xdf,0x4c,0x2f,0x87,0xeb,0xc0,0x99,0x2a,0xb1,0x77,0xfb,0xa5,0x1d,0xb9,0x2c,0x2a
+    };
+    const uint8_t expected_pub[32] = {
+        0x85,0x20,0xf0,0x09,0x89,0x30,0xa7,0x54,0x74,0x8b,0x7d,0xdc,0xb4,0x3e,0xf7,0x5a,
+        0x0d,0xbf,0x3a,0x0d,0x26,0x38,0x1a,0xf4,0xeb,0xa4,0xa9,0x8e,0xaa,0x9b,0x4e,0x6a
+    };
+    uint8_t got_pub[32];
+    wp_x25519_public_from_private(got_pub, alice_priv);
+    assert(memcmp(got_pub, expected_pub, 32) == 0);
+    printf("  [OK] RFC 7748 X25519 Curve25519 official test vector\n");
+}
 
 static void test_key_roundtrip(void) {
     uint8_t raw[32];
@@ -108,7 +125,8 @@ static void test_security_tamper_and_traversal_rejection(void) {
 }
 
 int main(void) {
-    printf("Running FastWarpVPN domain & security unit tests...\n");
+    printf("Running WirePulse domain, crypto & security unit tests...\n");
+    test_rfc7748_x25519();
     test_key_roundtrip();
     test_parse_valid_mullvad_conf();
     test_security_tamper_and_traversal_rejection();
