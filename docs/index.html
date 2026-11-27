@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>WirePulse — Cliente Linux WireGuard Nativo (108 KB) + Kill-Switch nftables</title>
+  <meta name="description" content="Cliente WireGuard open source en C11 puro (~108 KB) para Linux. Habla directo al kernel vía Netlink, bloquea fugas con nftables e importa perfiles .conf de Mullvad, IVPN, Proton o tu VPS." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mylnzon58.github.io/wirepulse/" />
+  <meta property="og:title" content="WirePulse — Cliente Linux WireGuard Nativo (108 KB) + Kill-Switch nftables" />
+  <meta property="og:description" content="Binario nativo en C11 sin Electron ni Docker. Kernel WireGuard vía Netlink, Kill-Switch atómico en nftables, perfiles .conf y UI Claro/OLED." />
+  <meta property="og:image" content="https://mylnzon58.github.io/wirepulse/assets/wirepulse-hero.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="WirePulse — Linux Kernel WireGuard en 108 KB" />
+  <meta name="twitter:description" content="C11 puro, Netlink directo al kernel, Kill-Switch nftables y perfiles .conf estándar." />
+  <meta name="twitter:image" content="https://mylnzon58.github.io/wirepulse/assets/wirepulse-hero.jpg" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%230062CC'/><path d='M70 28L44 68h18l-6 32 28-40H66z' fill='%23fff'/></svg>" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "WirePulse",
+    "operatingSystem": "Linux",
+    "applicationCategory": "SecurityApplication",
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://mylnzon58.github.io/wirepulse/",
+    "codeRepository": "https://github.com/mylnzon58/wirepulse",
+    "author": { "@type": "Person", "name": "Juan José Monzón", "url": "https://github.com/mylnzon58" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <style>
+    :root {
+      --canvas: #F5F5F7;
+      --surface: #FFFFFF;
+      --track: #E5E5EA;
+      --hairline: #E5E5EA;
+      --text-primary: #1D1D1F;
+      --text-secondary: #5C5C60;
+      --accent: #0062CC;
+      --accent-hover: #004FA3;
+      --accent-ink: #FFFFFF;
+      --status-ok: #1B6E30;
+      --status-ok-bg: #E3F5E8;
+    }
+    html[data-theme="oled"] {
+      --canvas: #000000;
+      --surface: #1C1C1E;
+      --track: #2C2C2E;
+      --hairline: #2C2C2E;
+      --text-primary: #F5F5F7;
+      --text-secondary: #98989D;
+      --accent: #409CFF;
+      --accent-hover: #66B0FF;
+      --accent-ink: #000000;
+      --status-ok: #30D158;
+      --status-ok-bg: #0D3319;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, Inter, sans-serif;
+      line-height: 1.55;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 20px 20px 64px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 0 24px; border-bottom: 1px solid var(--hairline);
+    }
+    .brand { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; color: var(--text-primary); white-space: nowrap; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn, .btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 0 18px; border-radius: 11px; font-size: 14px; font-weight: 700;
+      text-decoration: none; cursor: pointer; border: none; white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .btn { background: var(--accent); color: var(--accent-ink); }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-ghost { background: var(--track); color: var(--text-primary); }
+    .btn-ghost:hover { filter: brightness(0.94); }
+    .hero { padding: 36px 0 28px; }
+    .pill {
+      display: inline-block; padding: 5px 12px; border-radius: 999px;
+      background: var(--status-ok-bg); color: var(--status-ok);
+      font-size: 12px; font-weight: 700; margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 12px; font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -0.03em; }
+    .lead { margin: 0 0 22px; max-width: 720px; font-size: 17px; color: var(--text-secondary); }
+    .cta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 26px; }
+    .hero-img {
+      width: 100%; height: auto; display: block; border-radius: 16px;
+      border: 1px solid var(--hairline);
+    }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;
+      margin: 24px 0 40px;
+    }
+    .stat { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; }
+    .stat strong { display: block; font-size: 22px; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+    .stat span { font-size: 13px; color: var(--text-secondary); }
+    section { margin: 40px 0; }
+    h2 { margin: 0 0 14px; font-size: 22px; letter-spacing: -0.02em; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .card p { margin: 0; font-size: 14px; color: var(--text-secondary); }
+    .code-box {
+      position: relative; background: var(--surface); border: 1px solid var(--hairline);
+      border-radius: 14px; padding: 16px; overflow-x: auto;
+    }
+    pre { margin: 0; font-family: "Ubuntu Mono", ui-monospace, SFMono-Regular, monospace; font-size: 13px; color: var(--text-primary); }
+    .copy-btn { position: absolute; top: 10px; right: 10px; min-height: 36px; padding: 0 12px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; overflow: hidden; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--hairline); font-size: 14px; vertical-align: top; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+    tr:last-child td { border-bottom: none; }
+    code { font-family: "Ubuntu Mono", ui-monospace, monospace; font-size: 0.92em; background: var(--track); padding: 2px 6px; border-radius: 6px; }
+    .sponsor-box {
+      background: var(--surface); border: 1px solid var(--hairline); border-radius: 16px;
+      padding: 24px; display: flex; flex-direction: column; gap: 14px;
+    }
+    footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--hairline);
+      font-size: 13px; color: var(--text-secondary); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    }
+    footer a { color: var(--text-primary); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#">WirePulse</a>
+      <div class="nav-actions">
+        <a class="btn-ghost" href="https://github.com/mylnzon58/wirepulse" target="_blank" rel="noopener">Código en GitHub</a>
+        <button id="themeToggle" class="btn-ghost" type="button" aria-label="Cambiar tema">☾ OLED</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <span class="pill">Open Source · MIT · C11 Nativo</span>
+        <h1>WireGuard directo al kernel de Linux en 108 KB.</h1>
+        <p class="lead">
+          Sin Electron, sin Docker y sin depender de <code>wg-quick</code>. WirePulse habla por Netlink con el módulo <code>wireguard</code> del kernel, cierra fugas con <code>nftables</code> e importa tus perfiles <code>.conf</code> en un clic.
+        </p>
+        <div class="cta-row">
+          <a class="btn" href="#instalar">Instalar en Linux</a>
+          <a class="btn-ghost" href="https://github.com/mylnzon58/wirepulse" target="_blank" rel="noopener">Ver Repositorio</a>
+        </div>
+        <img class="hero-img" src="assets/wirepulse-hero.jpg" width="1280" height="720" alt="Vista previa de WirePulse: cliente Linux WireGuard en 108 KB con Kill-Switch nftables" />
+
+        <div class="stats">
+          <div class="stat"><strong>~108 KB</strong><span>Binario ELF nativo en C11</span></div>
+          <div class="stat"><strong>0 fugas</strong><span>Kill-Switch atómico en nftables</span></div>
+          <div class="stat"><strong>.conf + WARP</strong><span>Mullvad, IVPN, VPS o modo rápido</span></div>
+          <div class="stat"><strong>Claro / OLED</strong><span>GTK3 con contraste WCAG AA</span></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Qué resuelve</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>Netlink directo al kernel</h3>
+            <p>Crea <code>wgpulse0</code>, carga claves X25519/PSK y lee tráfico RX/TX + handshake directo desde <code>linux/wireguard.h</code>.</p>
+          </div>
+          <div class="card">
+            <h3>Kill-Switch real en nftables</h3>
+            <p>Tabla <code>inet wirepulse_killswitch</code> con política <code>drop</code> saliente. Solo pasan loopback, túnel, <code>fwmark 0xca6c</code>, LAN y DHCP.</p>
+          </div>
+          <div class="card">
+            <h3>Privilegios separados</h3>
+            <p>La UI corre sin root. Un worker privilegiado aislado con doble validación IPC recibe el permiso una sola vez vía <code>pkexec</code>.</p>
+          </div>
+          <div class="card">
+            <h3>Tus perfiles o rotación rápida</h3>
+            <p>Importa cualquier <code>.conf</code> estándar (Mullvad, IVPN, Proton, VPS propio) o usa el modo rápido con rotación de endpoint en milisegundos.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="instalar">
+        <h2>Compilar e instalar</h2>
+        <div class="code-box">
+          <button class="btn-ghost copy-btn" type="button" onclick="copyInstall()">Copiar</button>
+          <pre id="installCmd">sudo apt update &amp;&amp; sudo apt install -y gcc make libssl-dev nftables iproute2 libgtk-3-0 policykit-1
+git clone https://github.com/mylnzon58/wirepulse.git
+cd wirepulse &amp;&amp; chmod +x install.sh &amp;&amp; ./install.sh</pre>
+        </div>
+      </section>
+
+      <section>
+        <h2>Dispositivos compatibles</h2>
+        <table>
+          <thead>
+            <tr><th>Plataforma</th><th>Soporte</th><th>Notas</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>PC / Laptop Linux (x86_64 y ARM64)</strong></td>
+              <td>GUI + CLI</td>
+              <td>Ubuntu 22.04/24.04, Debian 12+, Fedora, Arch, Mint, Pop!_OS con kernel ≥ 5.6 (<code>wireguard</code>), <code>nftables</code> y <code>systemd-resolved</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Raspberry Pi / Servidores / VPS Linux</strong></td>
+              <td>CLI completo</td>
+              <td>Usa <code>--import</code>, <code>--connect-profile</code>, <code>--connect</code>, <code>--rotate</code> y <code>--disconnect</code>. Compilable sin GTK3 quitando <code>gui.c</code> del <code>Makefile</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Windows / macOS</strong></td>
+              <td>No aplica</td>
+              <td>Usa Netlink y <code>nftables</code> nativos del kernel de Linux.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Adaptar el código a tu medida</h2>
+        <table>
+          <thead>
+            <tr><th>Archivo</th><th>Responsabilidad</th><th>Personalización típica</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>src/domain/wg_profile.c</code></td><td>Parser <code>.conf</code> y validadores</td><td>Soporte de campos extra o políticas de MTU/puerto.</td></tr>
+            <tr><td><code>src/infrastructure/wg_netlink.c</code></td><td>Netlink WireGuard + <code>nftables</code></td><td>Nombre de interfaz, reglas de firewall LAN o DNS por defecto.</td></tr>
+            <tr><td><code>src/infrastructure/warp_api.c</code></td><td>TLS 1.3 OpenSSL + almacén <code>0600</code></td><td>Cambiar endpoints o integrar la API de tu propio proveedor VPN.</td></tr>
+            <tr><td><code>src/application/worker.c</code></td><td>Worker root con doble validación</td><td>Auditar o extender comandos IPC permitidos.</td></tr>
+            <tr><td><code>src/interface/gui.c</code></td><td>Interfaz GTK3 Claro / OLED</td><td>Ajustar paleta CSS o sustituir por Qt / TUI / CLI puro.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <div class="sponsor-box">
+          <h2 style="margin:0;">Apoya el software libre liviano</h2>
+          <p style="margin:0; color: var(--text-secondary);">
+            WirePulse es 100 % gratis, sin telemetría y bajo licencia MIT. Si te resulta útil en tu equipo Linux o como base para tus herramientas de red, puedes invitar un tecito o patrocinar el desarrollo:
+          </p>
+          <div class="cta-row" style="margin:0;">
+            <a class="btn" href="https://github.com/sponsors/mylnzon58" target="_blank" rel="noopener">GitHub Sponsors</a>
+            <a class="btn-ghost" href="https://tecito.app/juanjoclassic" target="_blank" rel="noopener">Donar un Tecito</a>
+            <a class="btn-ghost" href="https://www.patreon.com/JuanjoClassic" target="_blank" rel="noopener">Patreon</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>MIT License · Creado por <a href="https://github.com/mylnzon58" target="_blank" rel="noopener">@mylnzon58</a></span>
+      <span>Proyecto independiente no afiliado a Cloudflare Inc. ni a WireGuard LLC.</span>
+    </footer>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const btn = document.getElementById('themeToggle');
+    function setTheme(mode) {
+      if (mode === 'oled') {
+        root.setAttribute('data-theme', 'oled');
+        btn.textContent = '☀ Claro';
+      } else {
+        root.removeAttribute('data-theme');
+        btn.textContent = '☾ OLED';
+      }
+      localStorage.setItem('wirepulse_theme', mode);
+    }
+    setTheme(localStorage.getItem('wirepulse_theme') === 'oled' ? 'oled' : 'light');
+    btn.addEventListener('click', () => {
+      setTheme(root.getAttribute('data-theme') === 'oled' ? 'light' : 'oled');
+    });
+    function copyInstall() {
+      const text = document.getElementById('installCmd').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const b = document.querySelector('.copy-btn');
+        b.textContent = 'Copiado';
+        setTimeout(() => b.textContent = 'Copiar', 1500);
+      });
+    }
+  </script>
+</body>
+</html>

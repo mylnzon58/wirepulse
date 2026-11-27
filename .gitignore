@@ -1,0 +1,12 @@
+# Compiled binaries & tests
+wirepulse
+fastwarp-vpn
+tests/test_domain
+*.o
+
+# Local user configs, keys & logs (never commit secrets)
+*.conf
+*.key
+.env
+.env.*
+*.log
